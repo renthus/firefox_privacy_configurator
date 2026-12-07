@@ -1,32 +1,31 @@
 # Firefox Privacy Configurator
 
-Este projeto permite aplicar configurações de privacidade no Firefox de maneira simples e automatizada.
+Este projeto permite aplicar configurações de privacidade no Firefox de maneira simples e automatizada utilizando `user.js`.
 
 ## 🔐 Configurações de Privacidade e Segurança Aplicadas
 
-Este projeto aplica configurações avançadas ao Firefox com foco em **privacidade, segurança e anonimato**. Essas modificações automáticas garantem uma navegação mais segura e discreta, especialmente útil para profissionais de segurança, jornalistas, pesquisadores e qualquer pessoa preocupada com o rastreamento digital.
+Este projeto aplica configurações avançadas ao Firefox com foco em **privacidade, segurança e redução de rastreamento**. Essas modificações automáticas garantem uma navegação mais segura e discreta, especialmente útil para profissionais de segurança, jornalistas, pesquisadores e qualquer pessoa preocupada com o rastreamento digital.
 
-As configurações ajustadas impedem o armazenamento de histórico, bloqueiam vazamentos de IP via WebRTC, desativam o cache, geolocalização, preenchimento automático de formulários e comunicação com servidores externos. Sem essas alterações, o navegador pode vazar informações sensíveis como senhas, localização, histórico, IP real e hábitos de navegação, além de estar vulnerável a mecanismos de rastreamento por fingerprinting.
+As configurações são gravadas em `user.js` (com backup automático e opção de restauração), impedindo que o Firefox sobrescreva as alterações ao fechar. O configurador suporta dois níveis de proteção (`balanced` e `strict`), detecção automática do perfil do Firefox (Linux, Snap, Flatpak, Windows e macOS), **DNS sobre HTTPS (DoH)**, proteção contra **fingerprinting (RFP)** e integração opcional com **proxy SOCKS5 do Tor**.
 
 ## Como usar
 
 1. **Clone o repositório**:
     ```bash
-    git clone https://github.com/seuusuario/firefox_privacy_configurator.git
+    git clone https://github.com/renthus/firefox_privacy_configurator.git
     cd firefox_privacy_configurator
     ```
 
-2. **Configure o caminho do perfil do Firefox**:
-    - Abra o Firefox.
-    - Digite `about:support` na barra de endereços e pressione Enter.
-    - Localize a seção **"Diretório de Perfil"**.
-    - Copie o caminho completo exibido.
-    - Abra o arquivo `config.json` e cole o caminho copiado no campo `"firefox_profile_path"`.
+2. **Configure (opcional)**:
+    - Por padrão, o arquivo `config.json` vem com `"firefox_profile_path": "auto"`, que detecta automaticamente o perfil padrão do Firefox no seu sistema.
+    - Caso queira indicar um perfil específico manualmente:
+      - Abra o Firefox, digite `about:support` na barra de endereços e pressione Enter.
+      - Localize **"Diretório de Perfil"**, copie o caminho completo e cole em `"firefox_profile_path"` no `config.json` (ou passe via `--profile`).
 
 3. **Instale as dependências**:
     - Crie um ambiente virtual:
       ```bash
-      python -m venv venv
+      python3 -m venv venv
       ```
     - Ative o ambiente virtual:
       - No Windows:
@@ -44,36 +43,38 @@ As configurações ajustadas impedem o armazenamento de histórico, bloqueiam va
 
 4. **Execute o script**:
     ```bash
-    python main.py
+    python3 main.py                    # aplica nível strict com DoH (padrão)
+    python3 main.py --level balanced   # modo equilibrado para uso diário
+    python3 main.py --tor              # ativa proxy SOCKS5 local do Tor (127.0.0.1:9050)
+    python3 main.py --no-doh           # aplica sem DNS sobre HTTPS
+    python3 main.py --restore          # remove/restaura o user.js anterior
     ```
+    > Reinicie o Firefox após a execução para que as configurações do `user.js` sejam carregadas.
 
 ## Como funciona
 
-O script procura o perfil do Firefox no caminho fornecido no arquivo `config.json`, e aplica configurações de privacidade, como:
+O script detecta automaticamente o perfil do Firefox (ou usa o caminho informado em `config.json` / `--profile`), verifica se o navegador está aberto, faz backup de qualquer `user.js` existente (`user.js.bak`) e gera um novo `user.js` com as configurações escolhidas:
 
 ### Configurações Detalhadas
 
 | Configuração | Descrição | Benefício | Risco se não aplicada |
 |--------------|-----------|-----------|------------------------|
-| `privacy.history.custom = true` | Ativa configurações personalizadas de histórico | Controle total sobre o que é armazenado | Histórico pode ser salvo sem consentimento |
-| `signon.rememberSignons = false` | Não salvar senhas localmente | Protege credenciais contra malwares ou acessos indevidos | Armazenamento de senhas pode ser explorado |
-| `places.history.enabled = false` | Desativa o histórico de navegação | Evita rastreamento de comportamento | Histórico pode revelar hábitos e comprometer privacidade |
-| `browser.urlbar.placeholderName = "DuckDuckGo"` | Define DuckDuckGo como motor de busca | Busca anônima e sem rastreio | Mecanismos comuns rastreiam termos de busca |
-| `dom.security.https_only_mode = true` | Ativa o modo apenas HTTPS | Garante comunicação segura | HTTP permite interceptação de dados |
-| `browser.formfill.enable = false` | Desativa preenchimento automático | Evita inserção acidental de dados sensíveis | Campos podem ser preenchidos automaticamente em sites maliciosos |
-| `browser.cache.disk.enable = false` | Desativa cache em disco | Impede armazenamento de dados acessados | Dados podem ser recuperados por terceiros |
-| `browser.cache.disk_cache_ssl = false` | Evita cache de páginas HTTPS | Garante sigilo mesmo offline | Informações criptografadas podem ser expostas |
-| `browser.cache.offline.enable = false` | Desativa cache offline | Reduz persistência de dados localmente | Sites podem guardar rastros mesmo offline |
-| `dom.event.clipboardevents.enabled = false` | Impede sites de capturar eventos de copiar/colar | Bloqueia tentativas de monitoramento de ações | Sites podem rastrear interações com textos |
-| `geo.enabled = false` | Desativa geolocalização | Protege identidade e localização | Localização pode ser usada para rastreamento |
-| `network.cookie.lifetimePolicy = 2` | Cookies expiram ao fechar o navegador | Elimina rastros de sessão | Cookies persistentes mantêm rastreamento |
-| `plugin.scan.plid.all = false` | Não carrega plugins do sistema automaticamente | Reduz exposição a falhas de segurança | Plugins antigos podem conter vulnerabilidades |
-| `browser.safebrowsing.phishing.enabled = false`<br>`browser.safebrowsing.malware.enabled = false` | Desativa Safe Browsing | Reduz comunicação com Google | Perde proteção automática contra sites perigosos |
-| `media.navigator.enabled = false` | Bloqueia acesso à câmera/mic | Impede ativação remota via WebRTC | Sites podem acessar mídia sem consentimento |
-| `dom.battery.enabled = false` | Oculta nível de bateria | Impede rastreamento via fingerprint | Pode ser usada como identificador único |
-| `extensions.pocket.enabled = false` | Desativa Pocket | Evita coleta de dados via leitura/sincronização | Pocket envia dados para servidores externos |
-| `default.browser.agent.enabled = false` | Impede envio de dados à Mozilla | Reduz vazamento de metadados | Informações podem ser utilizadas para fingerprinting |
-| `media.peerconnection.*` | Desativa completamente o WebRTC | Bloqueia vazamento de IP real, mesmo com VPN | IP real pode vazar por conexões P2P não criptografadas |
+| `browser.contentblocking.category = "strict"` | Ativa Proteção Aprimorada contra Rastreamento (ETP Strict) | Bloqueia rastreadores, cryptominers e fingerprinters | Rastreadores de terceiros acompanham sua navegação |
+| `network.cookie.cookieBehavior = 5` | Ativa Total Cookie Protection (dFPI) | Isola cookies por site | Cookies podem cruzar dados entre sites diferentes |
+| `privacy.resistFingerprinting = true`<br>`privacy.fingerprintingProtection = true` | Ativa proteção anti-fingerprinting (nível `strict`) | Padroniza fuso horário, canvas e características do navegador | Navegador pode ser identificado de forma única sem cookies |
+| `webgl.disabled = true` | Desativa WebGL (nível `strict`) | Reduz superfície de ataque e fingerprinting de GPU | Dados da placa gráfica podem ser usados para identificação |
+| `dom.security.https_only_mode = true` | Ativa o modo apenas HTTPS | Garante comunicação criptografada | HTTP permite interceptação de dados |
+| `network.trr.mode = 3`<br>`network.trr.uri` | Ativa DNS sobre HTTPS (DoH, padrão Quad9) | Impede vazamento de consultas DNS para o provedor | ISP pode monitorar todos os domínios acessados |
+| `media.peerconnection.*`<br>`media.navigator.enabled = false` | Desativa completamente o WebRTC | Bloqueia vazamento de IP real, mesmo com VPN | IP real pode vazar por conexões P2P |
+| `toolkit.telemetry.*`<br>`datareporting.*`<br>`app.shield.optoutstudies.enabled = false` | Desativa telemetria e estudos da Mozilla | Impede envio de dados de uso em segundo plano | Metadados de uso são enviados à Mozilla |
+| `network.prefetch-next = false`<br>`network.dns.disablePrefetch = true`<br>`network.predictor.enabled = false` | Desativa conexões especulativas e prefetching | Evita requisições automáticas a sites não visitados | Vazamento de DNS/IP para domínios em links da página |
+| `privacy.sanitize.sanitizeOnShutdown = true`<br>`privacy.clearOnShutdown_v2.*` | Limpa histórico, cache, cookies e sessões ao fechar (nível `strict`) | Elimina rastros locais automaticamente | Dados de sessão permanecem armazenados localmente |
+| `places.history.enabled = false`<br>`privacy.history.custom = true` | Desativa o histórico de navegação (nível `strict`) | Evita registro local de sites visitados | Histórico pode revelar hábitos de navegação |
+| `browser.cache.disk.enable = false`<br>`browser.cache.disk_cache_ssl = false`<br>`browser.cache.offline.enable = false` | Desativa cache em disco, SSL e offline (nível `strict`) | Reduz persistência de dados localmente | Arquivos em cache podem ser recuperados por terceiros |
+| `signon.rememberSignons = false`<br>`browser.formfill.enable = false` | Desativa salvamento de senhas e preenchimento automático | Protege credenciais e dados sensíveis | Campos podem ser preenchidos ou extraídos indevidamente |
+| `geo.enabled = false`<br>`dom.battery.enabled = false`<br>`dom.event.clipboardevents.enabled = false` | Desativa geolocalização, leitura de bateria e eventos de clipboard | Evita coleta de localização e interações | Dados do dispositivo podem ser usados para rastreamento |
+| `extensions.pocket.enabled = false`<br>`default.browser.agent.enabled = false` | Desativa Pocket e agente de navegador padrão | Remove integrações externas desnecessárias | Envio de metadados a serviços externos |
+| `network.proxy.socks*`<br>`network.proxy.socks_remote_dns = true` | Configura proxy SOCKS5 local do Tor com DNS remoto (via `--tor`) | Encaminha tráfego e DNS pela rede Tor | Sem Tor/VPN, o endereço IP real permanece exposto |
 
 ## Contribuições
 
@@ -82,4 +83,3 @@ Se você quiser contribuir, sinta-se à vontade para fazer um fork do repositór
 ## Desenvolvedores
 | [<img src="https://avatars.githubusercontent.com/u/49447595?v=4" width=115><br><sub>Renato Maldonado</sub>](https://github.com/renthus)
 | :---: |
-

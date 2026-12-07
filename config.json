@@ -1,4 +1,9 @@
 {
-    "firefox_profile_path": "C:\\Users\\admin\\AppData\\Roaming\\Mozilla\\Firefox\\Profiles\\..."
-  }
-  
+  "firefox_profile_path": "auto",
+  "level": "strict",
+  "doh_enabled": true,
+  "doh_uri": "https://dns.quad9.net/dns-query",
+  "tor_proxy": false,
+  "tor_socks_host": "127.0.0.1",
+  "tor_socks_port": 9050
+}
